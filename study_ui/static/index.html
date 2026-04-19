@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Study Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Syne+Mono&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#08090a;--s1:#101114;--s2:#17181d;--s3:#1e2027;
+  --border:#28292f;--border2:#32343c;
+  --accent:#64ffda;--accent2:#f72585;--accent3:#7209b7;
+  --text:#dde1f0;--muted:#6b6f82;--muted2:#4a4d5c;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
+}
+
+/* ── grid background ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(100,255,218,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(100,255,218,.025) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+
+/* ── header ── */
+header{
+  position:relative;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  border-bottom:1px solid var(--border);
+  background:rgba(8,9,10,.9);
+  backdrop-filter:blur(16px);
+  flex-shrink:0;
+}
+.logo{
+  font-family:'Syne',sans-serif;font-size:20px;font-weight:700;
+  letter-spacing:-0.5px;display:flex;align-items:center;gap:8px;
+}
+.logo-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 10px var(--accent);
+}
+.status-row{display:flex;gap:8px}
+.chip{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 11px;border-radius:99px;
+  font-size:11px;font-family:'Syne Mono',monospace;
+  border:1px solid var(--border);background:var(--s2);
+  transition:border-color .3s;
+}
+.chip.ok{border-color:rgba(100,255,218,.3)}
+.chip.err{border-color:rgba(247,37,133,.3)}
+.led{width:6px;height:6px;border-radius:50%;background:var(--muted2)}
+.led.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.led.off{background:var(--accent2);box-shadow:0 0 6px var(--accent2)}
+
+/* ── layout ── */
+main{
+  position:relative;z-index:1;
+  flex:1;display:grid;
+  grid-template-columns:340px 1fr;
+  overflow:hidden;
+}
+
+/* ════════════ LEFT PANEL ════════════ */
+.left{
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;background:var(--s1);
+}
+.panel-title{
+  font-family:'Syne',sans-serif;font-size:11px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+  padding:18px 20px 10px;
+}
+
+/* drop zone */
+.dropzone{
+  margin:0 16px 14px;
+  border:1.5px dashed var(--border2);
+  border-radius:var(--r);
+  padding:28px 18px;text-align:center;
+  cursor:pointer;transition:all .25s;
+  position:relative;background:var(--s2);
+}
+.dropzone:hover,.dropzone.over{
+  border-color:var(--accent);
+  background:rgba(100,255,218,.03);
+  box-shadow:0 0 24px rgba(100,255,218,.05);
+}
+.dropzone.over{transform:scale(1.01)}
+.dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dz-ring{
+  width:48px;height:48px;border-radius:50%;
+  border:1.5px solid var(--border2);
+  background:var(--s3);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 12px;font-size:20px;
+  transition:border-color .25s;
+}
+.dropzone:hover .dz-ring{border-color:var(--accent)}
+.dz-main{font-weight:500;font-size:14px;margin-bottom:3px}
+.dz-sub{font-size:11px;color:var(--muted)}
+.dz-btn{
+  display:inline-block;margin-top:10px;
+  padding:5px 14px;border-radius:8px;
+  background:var(--s3);border:1px solid var(--border2);
+  font-size:11px;color:var(--muted);
+  transition:all .2s;font-family:'Syne Mono',monospace;
+}
+.dropzone:hover .dz-btn{border-color:var(--accent);color:var(--accent)}
+
+/* progress */
+.prog-wrap{
+  margin:0 16px 14px;display:none;
+  padding:12px 14px;border-radius:var(--r);
+  background:var(--s2);border:1px solid var(--border);
+}
+.prog-wrap.show{display:block}
+.prog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.prog-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.prog-badge{
+  font-size:10px;font-family:'Syne Mono',monospace;
+  padding:2px 7px;border-radius:4px;
+  background:rgba(100,255,218,.1);color:var(--accent);
+  border:1px solid rgba(100,255,218,.2);
+}
+.bar{height:2px;border-radius:1px;background:var(--s3);overflow:hidden}
+.bar-fill{height:100%;border-radius:1px;background:var(--accent);width:0%;transition:width .5s ease}
+.prog-meta{font-size:11px;color:var(--muted);margin-top:6px;font-family:'Syne Mono',monospace}
+
+/* action buttons */
+.actions{padding:0 16px;display:flex;flex-direction:column;gap:8px}
+.btn{
+  width:100%;padding:11px 16px;border-radius:10px;
+  border:1px solid var(--border2);background:var(--s2);
+  color:var(--text);font-family:'Inter',sans-serif;
+  font-size:13px;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all .2s;
+}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn.primary{
+  background:var(--accent);color:#08090a;border-color:var(--accent);
+  font-weight:600;
+}
+.btn.primary:hover:not(:disabled){background:#80ffe8;box-shadow:0 0 20px rgba(100,255,218,.2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* summary output */
+.sum-panel{
+  margin:14px 16px 0;flex:1;overflow-y:auto;
+  display:none;
+}
+.sum-panel.show{display:block}
+.sum-label{
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--accent);font-family:'Syne Mono',monospace;margin-bottom:8px;
+}
+.sum-body{
+  padding:14px;border-radius:var(--r);
+  background:var(--s2);border:1px solid var(--border);
+  font-size:13px;color:var(--muted);line-height:1.75;
+}
+
+/* ════════════ RIGHT PANEL ════════════ */
+.right{display:flex;flex-direction:column;overflow:hidden}
+.chat-hdr{
+  padding:16px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.chat-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:600}
+.chat-sub{font-size:11px;color:var(--muted);font-family:'Syne Mono',monospace}
+
+.msgs{
+  flex:1;overflow-y:auto;
+  padding:20px 24px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.msgs::-webkit-scrollbar{width:3px}
+.msgs::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.empty{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:8px;text-align:center;color:var(--muted2);
+}
+.empty-glyph{
+  font-size:36px;
+  filter:grayscale(1);opacity:.4;
+  margin-bottom:4px;
+}
+.empty-h{font-family:'Syne',sans-serif;font-size:17px;color:var(--muted);opacity:.6}
+.empty-p{font-size:12px;max-width:240px;line-height:1.6}
+
+/* suggestion chips */
+.suggestions{
+  display:flex;flex-wrap:wrap;gap:6px;
+  padding:0 24px 16px;flex-shrink:0;
+}
+.sug{
+  padding:5px 12px;border-radius:99px;
+  border:1px solid var(--border2);background:var(--s2);
+  font-size:12px;color:var(--muted);cursor:pointer;
+  transition:all .2s;
+}
+.sug:hover{border-color:var(--accent);color:var(--accent)}
+
+/* messages */
+.msg{max-width:76%;animation:rise .28s ease}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.user{align-self:flex-end}
+.msg.bot{align-self:flex-start}
+.bubble{
+  padding:11px 15px;border-radius:14px;
+  font-size:13.5px;line-height:1.7;
+}
+.msg.user .bubble{
+  background:linear-gradient(135deg,var(--accent3),var(--accent2));
+  color:#fff;border-bottom-right-radius:3px;
+}
+.msg.bot .bubble{
+  background:var(--s2);border:1px solid var(--border);
+  border-bottom-left-radius:3px;
+}
+.msg-ts{
+  font-size:10px;color:var(--muted2);
+  margin-top:3px;padding:0 4px;
+  font-family:'Syne Mono',monospace;
+}
+.msg.user .msg-ts{text-align:right}
+
+/* typing */
+.typing{
+  align-self:flex-start;display:none;
+  padding:13px 16px;background:var(--s2);
+  border:1px solid var(--border);border-radius:14px;
+  border-bottom-left-radius:3px;gap:5px;
+  animation:rise .28s ease;
+}
+.typing.show{display:flex}
+.td{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--muted);
+  animation:bob 1.1s infinite;
+}
+.td:nth-child(2){animation-delay:.18s}
+.td:nth-child(3){animation-delay:.36s}
+@keyframes bob{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
+
+/* input */
+.input-row{
+  padding:12px 24px 18px;
+  border-top:1px solid var(--border);
+  display:flex;gap:8px;align-items:flex-end;
+  flex-shrink:0;
+}
+.input-wrap{
+  flex:1;
+  background:var(--s2);border:1px solid var(--border2);
+  border-radius:12px;display:flex;align-items:flex-end;
+  padding:0 6px 0 14px;transition:border-color .2s;
+}
+.input-wrap:focus-within{border-color:var(--accent)}
+#q{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:'Inter',sans-serif;
+  font-size:13.5px;padding:12px 0;resize:none;max-height:110px;
+}
+#q::placeholder{color:var(--muted2)}
+.send{
+  width:36px;height:36px;border-radius:9px;
+  background:var(--accent);color:#08090a;border:none;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:15px;margin:5px;flex-shrink:0;transition:all .2s;
+  font-weight:700;
+}
+.send:hover{background:#80ffe8;box-shadow:0 0 14px rgba(100,255,218,.3)}
+.send:disabled{opacity:.3;cursor:not-allowed}
+
+/* toast */
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  background:var(--s3);border:1px solid var(--border2);
+  color:var(--text);padding:9px 20px;
+  border-radius:99px;font-size:12px;
+  font-family:'Syne Mono',monospace;
+  opacity:0;pointer-events:none;z-index:999;
+  transition:opacity .3s;white-space:nowrap;
+}
+.toast.show{opacity:1}
+.toast.ok{border-color:rgba(100,255,218,.4);color:var(--accent)}
+.toast.bad{border-color:rgba(247,37,133,.4);color:var(--accent2)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-dot"></div>StudyAI</div>
+  <div class="status-row">
+    <div class="chip" id="chip-ollama"><div class="led" id="led-ollama"></div><span>Ollama</span></div>
+    <div class="chip" id="chip-doc"><div class="led" id="led-doc"></div><span id="chip-doc-txt">No PDF</span></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── LEFT ── -->
+  <div class="left">
+    <div class="panel-title">Document</div>
+
+    <div class="dropzone" id="dz">
+      <input type="file" id="file-in" accept=".pdf"/>
+      <div class="dz-ring">📄</div>
+      <div class="dz-main">Drop your PDF here</div>
+      <div class="dz-sub">Drag & drop or click to browse</div>
+      <div class="dz-btn">Browse file</div>
+    </div>
+
+    <div class="prog-wrap" id="prog-wrap">
+      <div class="prog-top">
+        <div class="prog-name" id="prog-name">—</div>
+        <div class="prog-badge" id="prog-badge">Indexing…</div>
+      </div>
+      <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+      <div class="prog-meta" id="prog-meta"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="btn-sum" disabled>⚡ Summarize document</button>
+    </div>
+
+    <div class="sum-panel" id="sum-panel">
+      <div class="sum-label">Summary</div>
+      <div class="sum-body" id="sum-body"></div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT ── -->
+  <div class="right">
+    <div class="chat-hdr">
+      <div class="chat-title">Ask anything</div>
+      <div class="chat-sub">FAISS retrieval → Ollama answer</div>
+    </div>
+
+    <div class="msgs" id="msgs">
+      <div class="empty" id="empty">
+        <div class="empty-glyph">🎓</div>
+        <div class="empty-h">No conversation yet</div>
+        <div class="empty-p">Upload a lecture PDF on the left, then ask questions about it.</div>
+      </div>
+    </div>
+
+    <div class="typing" id="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div>
+
+    <div class="suggestions" id="sugs" style="display:none">
+      <div class="sug" onclick="fillQ(this)">What is this lecture about?</div>
+      <div class="sug" onclick="fillQ(this)">Summarize the key concepts</div>
+      <div class="sug" onclick="fillQ(this)">What are the main formulas?</div>
+      <div class="sug" onclick="fillQ(this)">Explain the most important topic</div>
+    </div>
+
+    <div class="input-row">
+      <div class="input-wrap">
+        <textarea id="q" rows="1" placeholder="Ask a question about your PDF…" disabled></textarea>
+      </div>
+      <button class="send" id="send" disabled>▶</button>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Elements ──────────────────────────────────────────────────────────────
+const dz        = document.getElementById('dz');
+const fileIn    = document.getElementById('file-in');
+const progWrap  = document.getElementById('prog-wrap');
+const progName  = document.getElementById('prog-name');
+const progBadge = document.getElementById('prog-badge');
+const barFill   = document.getElementById('bar-fill');
+const progMeta  = document.getElementById('prog-meta');
+const btnSum    = document.getElementById('btn-sum');
+const sumPanel  = document.getElementById('sum-panel');
+const sumBody   = document.getElementById('sum-body');
+const msgs      = document.getElementById('msgs');
+const empty     = document.getElementById('empty');
+const typing    = document.getElementById('typing');
+const sugs      = document.getElementById('sugs');
+const qEl       = document.getElementById('q');
+const sendBtn   = document.getElementById('send');
+const toast     = document.getElementById('toast');
+const ledOllama = document.getElementById('led-ollama');
+const ledDoc    = document.getElementById('led-doc');
+const chipOllama= document.getElementById('chip-ollama');
+const chipDoc   = document.getElementById('chip-doc');
+const chipDocTxt= document.getElementById('chip-doc-txt');
+
+let ready = false;
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  toast.textContent = msg;
+  toast.className   = 'toast show ' + type;
+  setTimeout(() => toast.className = 'toast', 2800);
+}
+
+// ── Status poll ───────────────────────────────────────────────────────────
+async function pollStatus() {
+  try {
+    const d = await fetch('/status').then(r => r.json());
+    ledOllama.className = 'led ' + (d.ollama ? 'on' : 'off');
+    chipOllama.className= 'chip ' + (d.ollama ? 'ok' : 'err');
+    if (d.ready) {
+      ledDoc.className  = 'led on';
+      chipDoc.className = 'chip ok';
+      chipDocTxt.textContent = d.doc.length > 16 ? d.doc.substring(0,14)+'…' : d.doc;
+    } else {
+      ledDoc.className  = 'led';
+      chipDoc.className = 'chip';
+      chipDocTxt.textContent = 'No PDF';
+    }
+  } catch(e) {}
+}
+pollStatus();
+setInterval(pollStatus, 4000);
+
+// ── Drag & drop ───────────────────────────────────────────────────────────
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+['dragleave','dragend'].forEach(e => dz.addEventListener(e, () => dz.classList.remove('over')));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileIn.addEventListener('change', () => { if (fileIn.files[0]) handleFile(fileIn.files[0]); });
+
+// ── Upload & index ────────────────────────────────────────────────────────
+async function handleFile(file) {
+  if (!file.name.endsWith('.pdf')) { showToast('Only PDF files supported', 'bad'); return; }
+
+  progWrap.classList.add('show');
+  progName.textContent  = file.name;
+  progBadge.textContent = 'Uploading…';
+  barFill.style.width   = '20%';
+  btnSum.disabled       = true;
+
+  const form = new FormData();
+  form.append('file', file);
+
+  try {
+    barFill.style.width = '55%';
+    const d = await fetch('/upload', { method:'POST', body:form }).then(r => r.json());
+    barFill.style.width = '100%';
+
+    if (d.ok) {
+      progBadge.textContent = 'Ready';
+      progMeta.textContent  = `${d.words.toLocaleString()} words · ${d.chunks} chunks`;
+      btnSum.disabled       = false;
+      qEl.disabled          = false;
+      sendBtn.disabled      = false;
+      sugs.style.display    = 'flex';
+      ready                 = true;
+      showToast('PDF indexed — start asking!', 'ok');
+      pollStatus();
+    } else {
+      showToast(d.error || 'Upload failed', 'bad');
+      barFill.style.width = '0%';
+    }
+  } catch(e) {
+    showToast('Server error — is app.py running?', 'bad');
+    barFill.style.width = '0%';
+  }
+}
+
+// ── Summarize ─────────────────────────────────────────────────────────────
+btnSum.addEventListener('click', async () => {
+  btnSum.disabled       = true;
+  btnSum.textContent    = 'Summarizing…';
+  sumPanel.classList.add('show');
+  sumBody.textContent   = 'Generating summary…';
+  try {
+    const d = await fetch('/summarize', { method:'POST' }).then(r => r.json());
+    sumBody.textContent = d.answer || d.error;
+  } catch(e) {
+    sumBody.textContent = 'Error — make sure Ollama is running (ollama serve).';
+  }
+  btnSum.disabled     = false;
+  btnSum.innerHTML    = '⚡ Summarize document';
+});
+
+// ── Chat ──────────────────────────────────────────────────────────────────
+function ts() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+
+function addMsg(text, role) {
+  empty.style.display = 'none';
+  const el = document.createElement('div');
+  el.className = `msg ${role}`;
+  el.innerHTML = `<div class="bubble">${text}</div><div class="msg-ts">${role==='user'?'You':'Assistant'} · ${ts()}</div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function send() {
+  const q = qEl.value.trim();
+  if (!q || !ready) return;
+  qEl.value = ''; qEl.style.height = 'auto';
+  addMsg(q, 'user');
+  typing.classList.add('show');
+  msgs.scrollTop = msgs.scrollHeight;
+  sendBtn.disabled = true;
+
+  try {
+    const d = await fetch('/ask', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({q})
+    }).then(r => r.json());
+    typing.classList.remove('show');
+    addMsg(d.answer || d.error, 'bot');
+  } catch(e) {
+    typing.classList.remove('show');
+    addMsg('Error — make sure Ollama is running.', 'bot');
+  }
+  sendBtn.disabled = false;
+  qEl.focus();
+}
+
+function fillQ(el) { qEl.value = el.textContent; qEl.focus(); }
+
+sendBtn.addEventListener('click', send);
+qEl.addEventListener('keydown', e => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+qEl.addEventListener('input', () => { qEl.style.height='auto'; qEl.style.height=Math.min(qEl.scrollHeight,110)+'px'; });
+</script>
+</body>
+</html>

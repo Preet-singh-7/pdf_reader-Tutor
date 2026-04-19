@@ -1,0 +1,6 @@
+flask
+pymupdf
+faiss-cpu
+sentence-transformers
+werkzeug
+requests
